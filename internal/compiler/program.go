@@ -445,6 +445,29 @@ func (p *Program) ForEachCheckerParallel(cb func(idx int, c *checker.Checker)) {
 	}
 }
 
+// WriteCheckerCacheSizes writes per-checker counts of every major Checker
+// cache map to w. Diagnostic only; gated at the call site. No-op unless the
+// built-in compiler checker pool is in use.
+func (p *Program) WriteCheckerCacheSizes(w io.Writer) {
+	if p.compilerCheckerPool == nil {
+		return
+	}
+	p.compilerCheckerPool.createCheckers()
+	checker.WriteCacheSizes(w, p.compilerCheckerPool.checkers)
+}
+
+// WriteCheckerSymbolDupReport writes a report of per-checker transient symbol
+// counts and cross-checker duplication. Requires the checkers to have been
+// created with TSGO_SYMBOL_TRACK in the env; otherwise the report prints a
+// one-line notice.
+func (p *Program) WriteCheckerSymbolDupReport(w io.Writer) {
+	if p.compilerCheckerPool == nil {
+		return
+	}
+	p.compilerCheckerPool.createCheckers()
+	checker.WriteSymbolDupReport(w, p.compilerCheckerPool.checkers)
+}
+
 // Return a checker for the given file. We may have multiple checkers in concurrent scenarios and this
 // method returns the checker that was tasked with checking the file. Note that it isn't possible to mix
 // types obtained from different checkers, so only non-type data (such as diagnostics or string

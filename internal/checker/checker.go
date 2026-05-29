@@ -6,6 +6,7 @@ import (
 	"iter"
 	"maps"
 	"math"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -891,6 +892,11 @@ type Checker struct {
 
 	mu     sync.Mutex
 	tracer *Tracer // Optional tracer for trace events and type recording (for --generateTrace)
+
+	// Diagnostic-only: when non-nil, every transient symbol newSymbol creates is
+	// appended here so a post-run pass can analyze symbol duplication across
+	// the pool. Enabled by TSGO_SYMBOL_TRACK in the env at checker init.
+	trackedTransientSymbols []*ast.Symbol
 }
 
 func NewChecker(program Program, tracer *Tracer) (*Checker, *sync.Mutex) {
@@ -899,6 +905,9 @@ func NewChecker(program Program, tracer *Tracer) (*Checker, *sync.Mutex) {
 	c := &Checker{}
 	c.id = nextCheckerID.Add(1)
 	c.tracer = tracer
+	if os.Getenv("TSGO_SYMBOL_TRACK") != "" {
+		c.trackedTransientSymbols = make([]*ast.Symbol, 0, 16384)
+	}
 	c.program = program
 	c.compilerOptions = program.Options()
 	c.files = program.SourceFiles()
@@ -13966,6 +13975,9 @@ func (c *Checker) newSymbol(flags ast.SymbolFlags, name string) *ast.Symbol {
 	result := c.symbolArena.New()
 	result.Flags = flags | ast.SymbolFlagsTransient
 	result.Name = name
+	if c.trackedTransientSymbols != nil {
+		c.trackedTransientSymbols = append(c.trackedTransientSymbols, result)
+	}
 	return result
 }
 

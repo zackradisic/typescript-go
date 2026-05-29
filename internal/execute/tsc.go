@@ -3,6 +3,7 @@ package execute
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/microsoft/typescript-go/internal/ast"
@@ -321,6 +322,13 @@ func performIncrementalCompilation(
 
 	stopTracing(sys, tr)
 
+	if os.Getenv("TSGO_CACHE_REPORT") != "" {
+		incrementalProgram.GetProgram().WriteCheckerCacheSizes(os.Stderr)
+	}
+	if os.Getenv("TSGO_SYMBOL_REPORT") != "" {
+		incrementalProgram.GetProgram().WriteCheckerSymbolDupReport(os.Stderr)
+	}
+
 	if testing != nil {
 		testing.OnProgram(incrementalProgram)
 	}
@@ -363,6 +371,13 @@ func performCompilation(
 	})
 
 	stopTracing(sys, tr)
+
+	if os.Getenv("TSGO_CACHE_REPORT") != "" {
+		program.WriteCheckerCacheSizes(os.Stderr)
+	}
+	if os.Getenv("TSGO_SYMBOL_REPORT") != "" {
+		program.WriteCheckerSymbolDupReport(os.Stderr)
+	}
 
 	return tsc.CommandLineResult{
 		Status: result.Status,
